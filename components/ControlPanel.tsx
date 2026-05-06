@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { Fan, Lightbulb, Loader2 } from "lucide-react";
@@ -12,7 +12,6 @@ interface DeviceState {
 
 interface ControlPanelProps {
   state: DeviceState;
-  simulationMode: boolean;
   onLocalUpdate: (next: Partial<DeviceState>) => void;
   onApiError: (message: string) => void;
 }
@@ -24,18 +23,11 @@ const cards = [
   { key: "fan2", label: "Bedroom Fan", type: "fan" },
 ] as const;
 
-export default function ControlPanel({ state, simulationMode, onLocalUpdate, onApiError }: ControlPanelProps) {
+export default function ControlPanel({ state, onLocalUpdate, onApiError }: ControlPanelProps) {
   const [loading, setLoading] = useState<string | null>(null);
   const [flashKey, setFlashKey] = useState<string | null>(null);
 
   const toggleDevice = async (device: keyof DeviceState, nextState: boolean) => {
-    if (simulationMode) {
-      onLocalUpdate({ [device]: nextState });
-      setFlashKey(device);
-      setTimeout(() => setFlashKey(null), 500);
-      return;
-    }
-
     try {
       setLoading(device);
       const res = await fetch("/api/control", {

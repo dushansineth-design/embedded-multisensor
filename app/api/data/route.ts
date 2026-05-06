@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import SensorReading from "@/lib/models/SensorReading";
 import DeviceState from "@/lib/models/DeviceState";
@@ -86,6 +86,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    console.error("--- POST /api/data ERROR ---");
+    console.error(error);
     return NextResponse.json({ error: "Failed to save reading", details: String(error) }, { status: 500 });
   }
 }

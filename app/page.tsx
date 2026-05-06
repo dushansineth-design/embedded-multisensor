@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
@@ -19,7 +19,6 @@ type UartEntry = { _id?: string; raw: string; type: "TEMP" | "DIST" | "LIGHT"; v
 const initialDevices: DeviceState = { bulb1: false, bulb2: false, fan1: false, fan2: false };
 
 export default function HomePage() {
-  const [simulationMode, setSimulationMode] = useState(process.env.NEXT_PUBLIC_SIMULATION_MODE === "true");
   const [pollInterval, setPollInterval] = useState(Number(process.env.NEXT_PUBLIC_POLL_INTERVAL ?? 3000));
 
   const [reading, setReading] = useState({ temp: 0, dist: 0, light: 0, updatedAt: null as string | null });
@@ -38,31 +37,7 @@ export default function HomePage() {
     setTimeout(() => setToast(null), 4000);
   };
 
-  const generateFake = useCallback(() => {
-    setReading((prev) => {
-      const temp = Number(Math.max(20, Math.min(38, (prev.temp || 27) + (Math.random() - 0.5))).toFixed(1));
-      const dist = Math.floor(15 + Math.random() * 75);
-      const light = Math.max(50, Math.min(900, Math.floor((prev.light || 400) + (Math.random() * 40 - 20))));
-      const now = new Date().toISOString();
-
-      const entry = { _id: now, temp, dist, light, createdAt: now };
-      setHistory((h) => [entry, ...h].slice(0, 50));
-      const fakeLogs: UartEntry[] = [
-        { raw: `TEMP:${temp}`, type: "TEMP", value: temp, createdAt: now },
-        { raw: `DIST:${dist}`, type: "DIST", value: dist, createdAt: now },
-        { raw: `LIGHT:${light}`, type: "LIGHT", value: light, createdAt: now },
-      ];
-      setUartLogs((l) => [...l, ...fakeLogs].slice(-120));
-      return { temp, dist, light, updatedAt: now };
-    });
-  }, []);
-
   const fetchData = useCallback(async () => {
-    if (simulationMode) {
-      generateFake();
-      return;
-    }
-
     try {
       const [latestRes, historyRes, controlRes] = await Promise.all([
         fetch("/api/data", { cache: "no-store" }),
@@ -99,7 +74,7 @@ export default function HomePage() {
       setDbOk(false);
       showError("Failed to fetch live data. Check API connectivity.");
     }
-  }, [generateFake, simulationMode]);
+  }, []);
 
   useEffect(() => {
     const immediate = setTimeout(() => {
@@ -135,8 +110,6 @@ export default function HomePage() {
     <main className="mx-auto min-h-screen w-full max-w-7xl px-3 py-4 lg:px-5">
       <Navbar
         isLive={isLive}
-        simulationMode={simulationMode}
-        onToggleSimulation={() => setSimulationMode((prev) => !prev)}
         lastUpdatedLabel={lastUpdatedLabel}
       />
 
@@ -166,7 +139,6 @@ export default function HomePage() {
       <section className="mb-5">
         <ControlPanel
           state={devices}
-          simulationMode={simulationMode}
           onLocalUpdate={(next) => setDevices((prev) => ({ ...prev, ...next }))}
           onApiError={showError}
         />
